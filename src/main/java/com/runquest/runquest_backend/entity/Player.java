@@ -1,22 +1,33 @@
+
 package com.runquest.runquest_backend.entity;
-import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
+
+import jakarta.persistence.*;
+import jakarta.validation.constraints.NotNull;
 
 @Entity
+@Table(uniqueConstraints = {
+        @UniqueConstraint(
+                name = "uk_player_email",
+                columnNames = {"email"}
+        )
+})
 public class Player {
+
     @Id
-    @GeneratedValue( strategy = GenerationType.IDENTITY)
-        private long id;
-        private String nickname;
-        private String email;
-        private String password;
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private long id;
 
+    private String nickname;
 
-        private Integer level = 1;
-        private long xp = 0L;
-        private long gold = 0L;
+    @Column(nullable = false)
+    @NotNull
+    private String email;
+
+    private String password;
+
+    private Integer level = 1;
+    private long xp = 0L;
+    private long gold = 0L;
 
     public long getGold() {
         return gold;

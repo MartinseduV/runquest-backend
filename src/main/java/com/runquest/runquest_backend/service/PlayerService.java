@@ -1,9 +1,11 @@
 package com.runquest.runquest_backend.service;
+import com.runquest.runquest_backend.dto.PlayerRequest;
 import com.runquest.runquest_backend.dto.PlayerResponse;
 import com.runquest.runquest_backend.dto.RunRequest;
 import com.runquest.runquest_backend.dto.RunResponse;
 import com.runquest.runquest_backend.entity.Player;
 import com.runquest.runquest_backend.entity.Run;
+import com.runquest.runquest_backend.exceptions.EmailAlreadyExistsException;
 import com.runquest.runquest_backend.exceptions.PlayerNotFoundException;
 import com.runquest.runquest_backend.repository.PlayerRepository;
 import com.runquest.runquest_backend.repository.RunRepository;
@@ -30,9 +32,17 @@ public class PlayerService {
 
     }
 
-    public PlayerResponse createPlayer(Player player) {
+    public PlayerResponse createPlayer(PlayerRequest request) {
 
-        player.setPassword(passwordEncoder.encode(player.getPassword()));
+        if (playerRepository.existsByEmail(request.getEmail())) {
+            throw new EmailAlreadyExistsException("Email já cadastrado");
+        }
+
+        Player player = new Player();
+
+        player.setNickname(request.getNickname());
+        player.setEmail(request.getEmail());
+        player.setPassword(passwordEncoder.encode(request.getPassword()));
 
         Player savedPlayer = playerRepository.save(player);
 
@@ -114,5 +124,7 @@ public class PlayerService {
                 player.getLevel()
         );
     }
+
+
 
 }

@@ -1,6 +1,7 @@
 
 package com.runquest.runquest_backend.controller;
 
+import com.runquest.runquest_backend.dto.PlayerRequest;
 import com.runquest.runquest_backend.dto.PlayerResponse;
 import com.runquest.runquest_backend.dto.RunRequest;
 import com.runquest.runquest_backend.dto.RunResponse;
@@ -31,7 +32,7 @@ public class PlayerController {
     }
 
     @PostMapping
-    public PlayerResponse create(@RequestBody Player player) {
+    public PlayerResponse create(@RequestBody @Valid PlayerRequest player) {
         return playerService.createPlayer(player);
     }
 
