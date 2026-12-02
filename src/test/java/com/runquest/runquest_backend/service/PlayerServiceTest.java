@@ -34,8 +34,13 @@ public class PlayerServiceTest {
     @Mock
     private PasswordEncoder passwordEncoder;
 
+    @Mock
+    private JwtService jwtService;
+
     @InjectMocks
     private PlayerService playerService;
+
+
 
 
 

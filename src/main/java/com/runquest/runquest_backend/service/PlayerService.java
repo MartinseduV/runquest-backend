@@ -1,8 +1,5 @@
 package com.runquest.runquest_backend.service;
-import com.runquest.runquest_backend.dto.PlayerRequest;
-import com.runquest.runquest_backend.dto.PlayerResponse;
-import com.runquest.runquest_backend.dto.RunRequest;
-import com.runquest.runquest_backend.dto.RunResponse;
+import com.runquest.runquest_backend.dto.*;
 import com.runquest.runquest_backend.entity.Player;
 import com.runquest.runquest_backend.entity.Run;
 import com.runquest.runquest_backend.exceptions.EmailAlreadyExistsException;
@@ -23,11 +20,13 @@ public class PlayerService {
     private final PlayerRepository playerRepository;
     private final RunRepository runRepository;
     private final PasswordEncoder passwordEncoder;
+    private final JwtService jwtService;
 
-    public PlayerService (PlayerRepository playerRepository, RunRepository runRepository, PasswordEncoder passwordEncoder){
+    public PlayerService (PlayerRepository playerRepository, RunRepository runRepository, PasswordEncoder passwordEncoder, JwtService jwtService){
         this.playerRepository = playerRepository;
         this.runRepository = runRepository;
         this.passwordEncoder = passwordEncoder;
+        this.jwtService = jwtService;
 
 
     }
@@ -106,7 +105,7 @@ public class PlayerService {
                 .toList();
     }
 
-    public PlayerResponse login(String email, String password) {
+    public LoginResponse login(String email, String password) {
 
         Player player = playerRepository.findByEmail(email)
                 .orElseThrow(() -> new BadCredentialsException("Email ou senha inválidos"));
@@ -115,14 +114,15 @@ public class PlayerService {
             throw new BadCredentialsException("Email ou senha inválidos");
         }
 
-        return new PlayerResponse(
-                player.getId(),
+        String token = jwtService.generateToken(player);
+        PlayerResponse playerResponse = new PlayerResponse(player.getId(),
                 player.getNickname(),
                 player.getEmail(),
                 player.getGold(),
                 player.getXp(),
-                player.getLevel()
-        );
+                player.getLevel());
+
+        return new LoginResponse(token, playerResponse);
     }
 
 
