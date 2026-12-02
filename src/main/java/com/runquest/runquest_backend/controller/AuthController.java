@@ -1,6 +1,7 @@
 package com.runquest.runquest_backend.controller;
 import com.runquest.runquest_backend.dto.LoginRequest;
 import com.runquest.runquest_backend.dto.PlayerResponse;
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import com.runquest.runquest_backend.service.PlayerService;
@@ -18,7 +19,7 @@ public class AuthController {
     }
 
     @PostMapping("/login")
-    public PlayerResponse login(@RequestBody LoginRequest request) {
+    public PlayerResponse login(@Valid @RequestBody LoginRequest request) {
 
         return playerService.login(
                 request.getEmail(),

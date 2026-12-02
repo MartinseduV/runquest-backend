@@ -1,14 +1,12 @@
 
 package com.runquest.runquest_backend.controller;
 
-import com.runquest.runquest_backend.dto.PlayerRequest;
-import com.runquest.runquest_backend.dto.PlayerResponse;
-import com.runquest.runquest_backend.dto.RunRequest;
-import com.runquest.runquest_backend.dto.RunResponse;
+import com.runquest.runquest_backend.dto.*;
 import com.runquest.runquest_backend.entity.Player;
+import com.runquest.runquest_backend.exceptions.EmailAlreadyExistsException;
 import com.runquest.runquest_backend.repository.PlayerRepository;
 import com.runquest.runquest_backend.service.PlayerService;
-
+import org.springframework.web.bind.annotation.RequestBody;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
@@ -64,7 +62,7 @@ public class PlayerController {
     @PutMapping("/{id}")
     public PlayerResponse changePlayer(
             @PathVariable Long id,
-            @RequestBody Player updatedPlayer) {
+            @RequestBody @Valid PlayerUpdateRequest updatedPlayer) {
 
         Player player = playerRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(
@@ -72,11 +70,14 @@ public class PlayerController {
                         "Jogador não encontrado"
                 ));
 
+        if (!updatedPlayer.getEmail().equals(player.getEmail())
+                && playerRepository.existsByEmail(updatedPlayer.getEmail())) {
+
+            throw new EmailAlreadyExistsException("Email já cadastrado");
+        }
+
         player.setNickname(updatedPlayer.getNickname());
         player.setEmail(updatedPlayer.getEmail());
-        player.setLevel(updatedPlayer.getLevel());
-        player.setGold(updatedPlayer.getGold());
-        player.setXp(updatedPlayer.getXp());
 
         Player savedPlayer = playerRepository.save(player);
 

@@ -11,10 +11,16 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.security.crypto.password.PasswordEncoder;
+
 import java.util.Optional;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.*;
+import com.runquest.runquest_backend.dto.PlayerRequest;
+import com.runquest.runquest_backend.exceptions.EmailAlreadyExistsException;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.mockito.ArgumentCaptor;
 
 
 @ExtendWith(MockitoExtension.class)
@@ -25,8 +31,12 @@ public class PlayerServiceTest {
     @Mock
     private RunRepository runRepository;
 
+    @Mock
+    private PasswordEncoder passwordEncoder;
+
     @InjectMocks
     private PlayerService playerService;
+
 
 
 
@@ -76,6 +86,64 @@ public class PlayerServiceTest {
         verify(playerRepository, never()).save(any(Player.class));
 
 
+    }
+
+    @Test
+    void shouldCreatePlayerSuccessfully() {
+
+        PlayerRequest request = new PlayerRequest();
+        request.setNickname("Atlas");
+        request.setEmail("atlas@runquest.com");
+        request.setPassword("Atlas123456");
+
+        when(playerRepository.existsByEmail(request.getEmail()))
+                .thenReturn(false);
+
+        when(passwordEncoder.encode(request.getPassword()))
+                .thenReturn("hashedPassword");
+
+        when(playerRepository.save(any(Player.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+
+        playerService.createPlayer(request);
+
+        ArgumentCaptor<Player> captor =
+                ArgumentCaptor.forClass(Player.class);
+
+        verify(playerRepository).save(captor.capture());
+
+        Player savedPlayer = captor.getValue();
+
+        assertEquals("Atlas", savedPlayer.getNickname());
+        assertEquals("atlas@runquest.com", savedPlayer.getEmail());
+        assertEquals("hashedPassword", savedPlayer.getPassword());
+        assertEquals(1, savedPlayer.getLevel());
+        assertEquals(0L, savedPlayer.getXp());
+        assertEquals(0L, savedPlayer.getGold());
+
+        verify(passwordEncoder).encode(request.getPassword());
+    }
+
+    @Test
+    void shouldRejectDuplicateEmail() {
+
+        PlayerRequest request = new PlayerRequest();
+        request.setNickname("Atlas");
+        request.setEmail("atlas@runquest.com");
+        request.setPassword("Atlas123456");
+
+        when(playerRepository.existsByEmail(request.getEmail()))
+                .thenReturn(true);
+
+        assertThrows(
+                EmailAlreadyExistsException.class,
+                () -> playerService.createPlayer(request)
+        );
+
+        verify(playerRepository, never())
+                .save(any(Player.class));
+
+        verifyNoInteractions(passwordEncoder);
     }
 
 

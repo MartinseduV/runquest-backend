@@ -1,4 +1,3 @@
-
 package com.runquest.runquest_backend.exceptions;
 
 import com.runquest.runquest_backend.dto.ErrorResponse;
@@ -16,7 +15,7 @@ import java.time.LocalDateTime;
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
-    // Jogador não encontrado - 404
+
     @ExceptionHandler(PlayerNotFoundException.class)
     public ResponseEntity<ErrorResponse> handlePlayerNotFound(
             PlayerNotFoundException ex,
@@ -34,11 +33,13 @@ public class GlobalExceptionHandler {
                 .body(error);
     }
 
-    // Dados inválidos - 400
+
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ErrorResponse> handleValidation(
             MethodArgumentNotValidException ex,
             HttpServletRequest request) {
+
+
 
         ErrorResponse error = new ErrorResponse(
                 400,
@@ -69,12 +70,22 @@ public class GlobalExceptionHandler {
                 .status(HttpStatus.UNAUTHORIZED)
                 .body(error);
     }
+
+    // Email já cadastrado - 409
     @ExceptionHandler(EmailAlreadyExistsException.class)
-    public ResponseEntity<String> handleEmailAlreadyExists(
-            EmailAlreadyExistsException ex){
+    public ResponseEntity<ErrorResponse> handleEmailAlreadyExists(
+            EmailAlreadyExistsException ex,
+            HttpServletRequest request) {
+
+        ErrorResponse error = new ErrorResponse(
+                409,
+                ex.getMessage(),
+                LocalDateTime.now().toString(),
+                request.getRequestURI()
+        );
+
         return ResponseEntity
                 .status(HttpStatus.CONFLICT)
-                .body(ex.getMessage());
+                .body(error);
     }
-    
 }
