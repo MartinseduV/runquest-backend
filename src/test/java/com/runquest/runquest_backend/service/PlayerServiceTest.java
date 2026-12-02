@@ -1,26 +1,26 @@
 package com.runquest.runquest_backend.service;
+
+import com.runquest.runquest_backend.dto.PlayerRequest;
 import com.runquest.runquest_backend.dto.RunRequest;
 import com.runquest.runquest_backend.entity.Player;
 import com.runquest.runquest_backend.entity.Run;
+import com.runquest.runquest_backend.exceptions.EmailAlreadyExistsException;
 import com.runquest.runquest_backend.exceptions.PlayerNotFoundException;
 import com.runquest.runquest_backend.repository.PlayerRepository;
 import com.runquest.runquest_backend.repository.RunRepository;
-import com.runquest.runquest_backend.service.PlayerService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.util.Optional;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.*;
-import com.runquest.runquest_backend.dto.PlayerRequest;
-import com.runquest.runquest_backend.exceptions.EmailAlreadyExistsException;
-import org.springframework.security.crypto.password.PasswordEncoder;
-import org.mockito.ArgumentCaptor;
 
 
 @ExtendWith(MockitoExtension.class)

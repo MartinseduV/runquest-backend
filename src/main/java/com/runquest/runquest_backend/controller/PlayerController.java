@@ -6,7 +6,6 @@ import com.runquest.runquest_backend.entity.Player;
 import com.runquest.runquest_backend.exceptions.EmailAlreadyExistsException;
 import com.runquest.runquest_backend.repository.PlayerRepository;
 import com.runquest.runquest_backend.service.PlayerService;
-import org.springframework.web.bind.annotation.RequestBody;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
