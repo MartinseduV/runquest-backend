@@ -1,13 +1,11 @@
-
 package com.runquest.runquest_backend.controller;
 
 import com.runquest.runquest_backend.dto.*;
-import com.runquest.runquest_backend.entity.Player;
-import com.runquest.runquest_backend.exceptions.EmailAlreadyExistsException;
-import com.runquest.runquest_backend.repository.PlayerRepository;
 import com.runquest.runquest_backend.service.PlayerService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -17,96 +15,80 @@ import java.util.List;
 @RequestMapping("/players")
 public class PlayerController {
 
-    private final PlayerRepository playerRepository;
     private final PlayerService playerService;
 
-    public PlayerController(
-            PlayerRepository playerRepository,
-            PlayerService playerService) {
-
-        this.playerRepository = playerRepository;
+    public PlayerController(PlayerService playerService) {
         this.playerService = playerService;
     }
 
     @PostMapping
-    public PlayerResponse create(@RequestBody @Valid PlayerRequest player) {
+    public PlayerResponse create(
+            @RequestBody @Valid PlayerRequest player) {
+
         return playerService.createPlayer(player);
     }
 
-    @GetMapping
-    public List<PlayerResponse> getPlayers() {
-        return playerRepository.findAll()
-                .stream()
-                .map(this::toResponse)
-                .toList();
-    }
-
     @GetMapping("/{id}")
-    public PlayerResponse findPlayer(@PathVariable Long id) {
+    public PlayerResponse findPlayer(
+            @PathVariable Long id,
+            @AuthenticationPrincipal Jwt jwt) {
 
-        Player player = playerRepository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND,
-                        "Jogador não encontrado"
-                ));
+        validateOwnership(id, jwt);
 
-        return toResponse(player);
+        return playerService.findPlayer(id);
     }
 
     @DeleteMapping("/{id}")
-    public void deletePlayer(@PathVariable Long id) {
-        playerRepository.deleteById(id);
+    public void deletePlayer(
+            @PathVariable Long id,
+            @AuthenticationPrincipal Jwt jwt) {
+
+        validateOwnership(id, jwt);
+
+        playerService.deletePlayer(id);
     }
 
     @PutMapping("/{id}")
     public PlayerResponse changePlayer(
             @PathVariable Long id,
-            @RequestBody @Valid PlayerUpdateRequest updatedPlayer) {
+            @RequestBody @Valid PlayerUpdateRequest updatedPlayer,
+            @AuthenticationPrincipal Jwt jwt) {
 
-        Player player = playerRepository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND,
-                        "Jogador não encontrado"
-                ));
+        validateOwnership(id, jwt);
 
-        if (!updatedPlayer.getEmail().equals(player.getEmail())
-                && playerRepository.existsByEmail(updatedPlayer.getEmail())) {
-
-            throw new EmailAlreadyExistsException("Email já cadastrado");
-        }
-
-        player.setNickname(updatedPlayer.getNickname());
-        player.setEmail(updatedPlayer.getEmail());
-
-        Player savedPlayer = playerRepository.save(player);
-
-        return toResponse(savedPlayer);
+        return playerService.changePlayer(id, updatedPlayer);
     }
 
     @PostMapping("/{id}/runs")
     public PlayerResponse completeRun(
             @PathVariable Long id,
-            @Valid @RequestBody RunRequest runRequest) {
+            @Valid @RequestBody RunRequest runRequest,
+            @AuthenticationPrincipal Jwt jwt) {
 
-        Player player = playerService.completeRun(id, runRequest);
+        validateOwnership(id, jwt);
 
-        return toResponse(player);
+        return playerService.completeRun(id, runRequest);
     }
 
     @GetMapping("/{id}/runs")
-    public List<RunResponse> getPlayerRuns(@PathVariable Long id) {
+    public List<RunResponse> getPlayerRuns(
+            @PathVariable Long id,
+            @AuthenticationPrincipal Jwt jwt) {
+
+        validateOwnership(id, jwt);
+
         return playerService.getRunsByPlayerId(id);
     }
 
-    private PlayerResponse toResponse(Player player) {
+    private void validateOwnership(Long id, Jwt jwt) {
 
-        return new PlayerResponse(
-                player.getId(),
-                player.getNickname(),
-                player.getEmail(),
-                player.getGold(),
-                player.getXp(),
-                player.getLevel()
-        );
+        String playerId = String.valueOf(id);
+
+        if (!playerId.equals(jwt.getSubject())) {
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN,
+                    "Você não tem permissão para acessar este jogador"
+            );
+        }
     }
 }

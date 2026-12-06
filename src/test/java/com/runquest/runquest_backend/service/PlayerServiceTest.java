@@ -1,11 +1,14 @@
 package com.runquest.runquest_backend.service;
 
+import com.runquest.runquest_backend.dto.LoginResponse;
 import com.runquest.runquest_backend.dto.PlayerRequest;
+import com.runquest.runquest_backend.dto.PlayerResponse;
 import com.runquest.runquest_backend.dto.RunRequest;
 import com.runquest.runquest_backend.entity.Player;
 import com.runquest.runquest_backend.entity.Run;
 import com.runquest.runquest_backend.exceptions.EmailAlreadyExistsException;
 import com.runquest.runquest_backend.exceptions.PlayerNotFoundException;
+import com.runquest.runquest_backend.mapper.PlayerMapper;
 import com.runquest.runquest_backend.repository.PlayerRepository;
 import com.runquest.runquest_backend.repository.RunRepository;
 import org.junit.jupiter.api.Test;
@@ -13,7 +16,9 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.util.Optional;
@@ -36,6 +41,9 @@ public class PlayerServiceTest {
 
     @Mock
     private JwtService jwtService;
+
+    @Spy
+    PlayerMapper mapper = new PlayerMapper();
 
     @InjectMocks
     private PlayerService playerService;
@@ -65,7 +73,7 @@ public class PlayerServiceTest {
         when(playerRepository.save(any(Player.class)))
                 .thenReturn(player);
 
-        Player result = playerService.completeRun(1L, request);
+        PlayerResponse result = playerService.completeRun(1L, request);
 
         assertEquals(50L, result.getXp());
         assertEquals(1, result.getLevel());
@@ -149,6 +157,66 @@ public class PlayerServiceTest {
                 .save(any(Player.class));
 
         verifyNoInteractions(passwordEncoder);
+    }
+
+    @Test
+    void shouldLoginSuccessfully() {
+
+        Player player = new Player();
+        player.setNickname("Atlas");
+        player.setEmail("atlas@runquest.com");
+        player.setPassword("hashedPassword");
+
+        when(playerRepository.findByEmail("atlas@runquest.com"))
+                .thenReturn(Optional.of(player));
+
+        when(passwordEncoder.matches("Atlas123", "hashedPassword"))
+                .thenReturn(true);
+
+        when(jwtService.generateToken(player))
+                .thenReturn("fake-token");
+
+        LoginResponse response = playerService.login(
+                "atlas@runquest.com",
+                "Atlas123"
+        );
+
+        assertEquals("fake-token", response.getToken());
+        assertEquals("Atlas", response.getPlayer().getNickname());
+        assertEquals("atlas@runquest.com", response.getPlayer().getEmail());
+    }
+
+    @Test
+    void shouldRejectInvalidPassword() {
+        Player player = new Player();
+        player.setEmail("atlas@runquest.com");
+        player.setPassword("hashedPassword");
+
+        when(playerRepository.findByEmail("atlas@runquest.com"))
+                .thenReturn(Optional.of(player));
+
+        when(passwordEncoder.matches("senhaErrada", "hashedPassword"))
+                .thenReturn(false);
+
+        assertThrows(
+                BadCredentialsException.class,
+                () -> playerService.login("atlas@runquest.com", "senhaErrada")
+        );
+
+        verifyNoInteractions(jwtService);
+    }
+
+    @Test
+    void shouldRejectUnknownEmail() {
+        when(playerRepository.findByEmail("inexistente@runquest.com"))
+                .thenReturn(Optional.empty());
+
+        assertThrows(
+                BadCredentialsException.class,
+                () -> playerService.login("inexistente@runquest.com", "Atlas123")
+        );
+
+        verifyNoInteractions(passwordEncoder, jwtService);
     }
 
 
