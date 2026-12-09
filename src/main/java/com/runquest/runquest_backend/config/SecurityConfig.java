@@ -29,9 +29,11 @@ public class SecurityConfig {
                         ))
                 .csrf(csrf -> csrf.disable())
                 .authorizeHttpRequests(auth -> auth
+                        .requestMatchers("/swagger-ui/**", "/v3/api-docs/**", "/swagger-ui.html").permitAll()
                         .requestMatchers(HttpMethod.POST,
                                 "/players",
-                                        "/auth/login")
+                                        "/auth/login"
+                                )
                         .permitAll()
                         .anyRequest().authenticated());
         return http.build();
